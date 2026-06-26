@@ -1,115 +1,31 @@
-let clientes = JSON.parse(localStorage.getItem('tn_clientes') || '[]');
-let pagos = JSON.parse(localStorage.getItem('tn_pagos') || '[]');
-let editIndex = null;
-let reciboActual = null;
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
-function guardar(){
-  localStorage.setItem('tn_clientes', JSON.stringify(clientes));
-  localStorage.setItem('tn_pagos', JSON.stringify(pagos));
-}
+const firebaseConfig={apiKey:"AIzaSyD6tFW5B1q0sJU3Hw5zy05f1d_qkHq325E",authDomain:"torresnet-manager.firebaseapp.com",projectId:"torresnet-manager",storageBucket:"torresnet-manager.firebasestorage.app",messagingSenderId:"802830100770",appId:"1:802830100770:web:7cd35f57986f227391dd7b"};
+const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app);
+let clientes=[], pagos=[], editId=null, reciboActual=null;
+const $=id=>document.getElementById(id);
+const money=n=>'RD$ '+Number(String(n||0).replace(/[^0-9.]/g,'')||0).toLocaleString('es-DO');
+const hoy=()=>{const d=new Date();return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear()};
+const numeroRecibo=()=>{let n=Number(localStorage.getItem('tn_recibo_num')||'0')+1;localStorage.setItem('tn_recibo_num',n);return 'TN-'+new Date().getFullYear()+'-'+String(n).padStart(6,'0')};
 
-function money(n){
-  const x = String(n).replace(/[^0-9.]/g,'') || '0';
-  return 'RD$ ' + Number(x).toLocaleString('es-DO');
-}
-
-function hoy(){
-  const d = new Date();
-  return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();
-}
-
-function numeroRecibo(){
-  let n = Number(localStorage.getItem('tn_recibo_num') || '0') + 1;
-  localStorage.setItem('tn_recibo_num', n);
-  return 'TN-' + new Date().getFullYear() + '-' + String(n).padStart(6,'0');
-}
-
-function guardarCliente(){
-  const c = {
-    nombre:nombre.value.trim(),
-    ficha:ficha.value.trim(),
-    telefono:telefono.value.trim(),
-    plan:plan.value.trim(),
-    monto:monto.value.trim(),
-    zona:zona.value
-  };
-  if(!c.nombre || !c.ficha){ alert('Falta nombre o ficha'); return; }
-  if(editIndex === null) clientes.push(c); else clientes[editIndex] = c;
-  editIndex = null; guardar(); limpiarCliente(); render();
-}
-
-function limpiarCliente(){
-  nombre.value=''; ficha.value=''; telefono.value=''; plan.value=''; monto.value=''; zona.value='Navarrete'; editIndex=null;
-}
-
-function editarCliente(i){
-  const c = clientes[i]; editIndex = i;
-  nombre.value=c.nombre; ficha.value=c.ficha; telefono.value=c.telefono; plan.value=c.plan; monto.value=c.monto; zona.value=c.zona;
-  scrollTo({top:0,behavior:'smooth'});
-}
-
-function eliminarCliente(i){
-  if(confirm('¿Eliminar este cliente?')){ clientes.splice(i,1); guardar(); render(); }
-}
-
-function cobrar(i){
-  const c = clientes[i];
-  const forma = prompt('Forma de pago: Efectivo, Transferencia o Depósito', 'Transferencia') || 'Transferencia';
-  const pago = {...c, forma, fecha:hoy(), numero:numeroRecibo(), monto:c.monto || 'RD$ 0'};
-  pagos.unshift(pago); reciboActual = pago; guardar(); pintarRecibo(pago); render();
-  document.getElementById('reciboSection').scrollIntoView({behavior:'smooth'});
-}
-
-function pintarRecibo(p){
-  rNombre.innerText=p.nombre; rFicha.innerText=p.ficha; rTelefono.innerText=p.telefono || '---'; rPlan.innerText=p.plan || '---';
-  rMonto.innerText=money(p.monto); rForma.innerText=p.forma; rFecha.innerText=p.fecha; rNumero.innerText=p.numero;
-}
-
-function enviarWhatsApp(){
-  if(!reciboActual){ alert('Primero registra un pago'); return; }
-  const p = reciboActual;
-  const msg = `RECIBO DE PAGO TORRESNET\nRecibo: ${p.numero}\nFecha: ${p.fecha}\nCliente: ${p.nombre}\nFicha/ID: ${p.ficha}\nPlan: ${p.plan}\nMonto: ${money(p.monto)}\nForma de pago: ${p.forma}\nEstado: PAGADO\n\nGracias por su preferencia.`;
-  window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
-}
-
-function renderClientes(){
-  const q = (buscar.value || '').toLowerCase();
-  clientesDiv = document.getElementById('clientes');
-  clientesDiv.innerHTML = '';
-  clientes.filter(c => (c.nombre+c.ficha+c.telefono).toLowerCase().includes(q)).forEach((c,i)=>{
-    const div = document.createElement('div');
-    div.className='client';
-    div.innerHTML = `<b>${c.nombre}</b><br>Ficha: ${c.ficha} · Tel: ${c.telefono || '---'}<br>Plan: ${c.plan || '---'} · Monto: ${money(c.monto)} · Zona: ${c.zona}
-    <div class="actions"><button onclick="cobrar(${i})">Cobrar</button><button class="secondary" onclick="editarCliente(${i})">Editar</button><button class="ghost" onclick="eliminarCliente(${i})">Eliminar</button></div>`;
-    clientesDiv.appendChild(div);
-  });
-}
-
-function renderPagos(){
-  const pagosDiv = document.getElementById('pagos');
-  pagosDiv.innerHTML = pagos.length ? '' : '<p>No hay pagos todavía.</p>';
-  pagos.forEach(p=>{
-    const div = document.createElement('div');
-    div.className='pay';
-    div.innerHTML = `<b>${p.numero}</b> · ${p.fecha}<br>${p.nombre}<br>${money(p.monto)} · ${p.forma}`;
-    pagosDiv.appendChild(div);
-  });
-}
-
-function renderStats(){
-  totalClientes.innerText = clientes.length;
-  totalRecibos.innerText = pagos.length;
-  const total = pagos.reduce((s,p)=>s + Number(String(p.monto).replace(/[^0-9.]/g,'') || 0),0);
-  totalPagos.innerText = 'RD$ ' + total.toLocaleString('es-DO');
-}
-
-function render(){ renderClientes(); renderPagos(); renderStats(); }
-
-let deferredPrompt;
-window.addEventListener('beforeinstallprompt', e => {
-  e.preventDefault(); deferredPrompt = e; btnInstall.style.display='inline-block';
-});
-btnInstall?.addEventListener('click', async()=>{ if(deferredPrompt){ deferredPrompt.prompt(); deferredPrompt=null; }});
-
-if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
-render();
+btnLogin.onclick=async()=>{loginMsg.innerText='Entrando...';try{await signInWithEmailAndPassword(auth,loginEmail.value.trim(),loginPassword.value);loginMsg.innerText=''}catch(e){loginMsg.innerText='Correo o contraseña incorrecta.'}};
+btnLogout.onclick=()=>signOut(auth);
+onAuthStateChanged(auth,user=>{if(user){loginView.style.display='none';appView.style.display='block';escuchar()}else{appView.style.display='none';loginView.style.display='grid'}});
+let iniciado=false;
+function escuchar(){if(iniciado)return;iniciado=true;onSnapshot(query(collection(db,'clientes'),orderBy('nombre')),s=>{clientes=s.docs.map(d=>({id:d.id,...d.data()}));render()});onSnapshot(query(collection(db,'pagos'),orderBy('createdAt','desc')),s=>{pagos=s.docs.map(d=>({id:d.id,...d.data()}));render()})}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));b.classList.add('active');$(b.dataset.tab).classList.add('active')});
+btnGuardarCliente.onclick=async()=>{const c={nombre:nombre.value.trim(),ficha:ficha.value.trim(),telefono:telefono.value.trim(),ciudad:ciudad.value,sector:sector.value.trim(),direccion:direccion.value.trim(),plan:plan.value,precio:precio.value.trim(),estado:estado.value,pppoe:pppoe.value.trim(),observaciones:observaciones.value.trim(),updatedAt:serverTimestamp()};if(!c.nombre||!c.ficha){alert('Falta nombre o ficha');return} if(editId){await updateDoc(doc(db,'clientes',editId),c)}else{await addDoc(collection(db,'clientes'),{...c,createdAt:serverTimestamp()})}limpiar()};
+btnLimpiar.onclick=limpiar;
+function limpiar(){editId=null;['nombre','ficha','telefono','sector','direccion','precio','pppoe','observaciones'].forEach(id=>$(id).value='');ciudad.value='Santiago';plan.value='5 Mbps';estado.value='Activo'}
+function editar(id){const c=clientes.find(x=>x.id===id);if(!c)return;editId=id;nombre.value=c.nombre||'';ficha.value=c.ficha||'';telefono.value=c.telefono||'';ciudad.value=c.ciudad||'Santiago';sector.value=c.sector||'';direccion.value=c.direccion||'';plan.value=c.plan||'5 Mbps';precio.value=c.precio||'';estado.value=c.estado||'Activo';pppoe.value=c.pppoe||'';observaciones.value=c.observaciones||'';document.querySelector('[data-tab="clientes"]').click();scrollTo({top:0,behavior:'smooth'})}
+async function eliminar(id){if(confirm('¿Eliminar este cliente?'))await deleteDoc(doc(db,'clientes',id))}
+async function cobrar(id){const c=clientes.find(x=>x.id===id);if(!c)return;const forma=prompt('Forma de pago: Efectivo, Transferencia o Depósito','Transferencia')||'Transferencia';const p={clienteId:c.id,nombre:c.nombre,ficha:c.ficha,telefono:c.telefono||'',ciudad:c.ciudad||'',plan:c.plan||'',monto:c.precio||'0',forma,fecha:hoy(),numero:numeroRecibo(),createdAt:serverTimestamp()};await addDoc(collection(db,'pagos'),p);reciboActual=p;pintar(p);document.querySelector('[data-tab="recibo"]').click()}
+function pintar(p){rNombre.innerText=p.nombre||'---';rFicha.innerText=p.ficha||'---';rTelefono.innerText=p.telefono||'---';rCiudad.innerText=p.ciudad||'---';rPlan.innerText=p.plan||'---';rMonto.innerText=money(p.monto);rForma.innerText=p.forma||'---';rFecha.innerText=p.fecha||'---';rNumero.innerText=p.numero||'---'}
+btnWhatsApp.onclick=()=>{if(!reciboActual){alert('Primero registra un pago');return}const p=reciboActual;const msg=`RECIBO DE PAGO TORRESNET\nRecibo: ${p.numero}\nFecha: ${p.fecha}\nCliente: ${p.nombre}\nFicha/ID: ${p.ficha}\nPlan: ${p.plan}\nMonto: ${money(p.monto)}\nForma: ${p.forma}\nEstado: PAGADO`;window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank')};
+buscar.oninput=renderClientes;
+function renderClientes(){const q=(buscar.value||'').toLowerCase();clientesList.innerHTML='';clientes.filter(c=>JSON.stringify(c).toLowerCase().includes(q)).forEach(c=>{const d=document.createElement('div');d.className='client';d.innerHTML=`<b>${c.nombre}</b><br>Ficha: ${c.ficha} · Tel: ${c.telefono||'---'}<br>${c.ciudad||'---'} · ${c.plan||'---'} · ${money(c.precio)} · Estado: ${c.estado||'---'}<div class="actions"><button data-cobrar="${c.id}">Cobrar</button><button class="secondary" data-editar="${c.id}">Editar</button><button class="danger" data-eliminar="${c.id}">Eliminar</button></div>`;clientesList.appendChild(d)});document.querySelectorAll('[data-cobrar]').forEach(b=>b.onclick=()=>cobrar(b.dataset.cobrar));document.querySelectorAll('[data-editar]').forEach(b=>b.onclick=()=>editar(b.dataset.editar));document.querySelectorAll('[data-eliminar]').forEach(b=>b.onclick=()=>eliminar(b.dataset.eliminar))}
+function renderPagos(){pagosList.innerHTML=pagos.length?'':'<p>No hay pagos todavía.</p>';pagos.forEach(p=>{const d=document.createElement('div');d.className='pay';d.innerHTML=`<b>${p.numero}</b> · ${p.fecha}<br>${p.nombre}<br>${money(p.monto)} · ${p.forma}`;pagosList.appendChild(d)})}
+function renderStats(){stClientes.innerText=clientes.length;stSantiago.innerText=clientes.filter(c=>c.ciudad==='Santiago').length;stNavarrete.innerText=clientes.filter(c=>c.ciudad==='Navarrete').length;stPagos.innerText=pagos.length;stPendientes.innerText=clientes.filter(c=>c.estado==='Pendiente'||c.estado==='Suspendido').length;const t=pagos.reduce((s,p)=>s+Number(String(p.monto).replace(/[^0-9.]/g,'')||0),0);stCobrado.innerText='RD$ '+t.toLocaleString('es-DO')}
+function render(){renderClientes();renderPagos();renderStats()}
