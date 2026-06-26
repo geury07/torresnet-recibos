@@ -1,0 +1,9 @@
+{
+  "name": "TorresNET Manager",
+  "short_name": "TorresNET",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#eef7ff",
+  "theme_color": "#0b83e6",
+  "icons": []
+}

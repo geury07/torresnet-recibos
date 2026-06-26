@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TorresNET Manager</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>TORRES<span>NET</span> Manager</h1>
+      <p>Clientes, pagos y recibos</p>
+    </div>
+    <button id="btnInstall" class="ghost" style="display:none">Instalar App</button>
+  </header>
+
+  <main class="container">
+    <section class="card stats">
+      <div><b id="totalClientes">0</b><small>Clientes</small></div>
+      <div><b id="totalPagos">RD$ 0</b><small>Cobrado</small></div>
+      <div><b id="totalRecibos">0</b><small>Recibos</small></div>
+    </section>
+
+    <section class="card">
+      <h2>Agregar / Editar cliente</h2>
+      <div class="grid">
+        <label>Nombre<input id="nombre" placeholder="Nombre del cliente"></label>
+        <label>Ficha / ID<input id="ficha" placeholder="100011"></label>
+        <label>Teléfono<input id="telefono" placeholder="849-000-0000"></label>
+        <label>Plan<input id="plan" placeholder="5 MB"></label>
+        <label>Monto mensual<input id="monto" placeholder="RD$ 500"></label>
+        <label>Zona
+          <select id="zona">
+            <option>Navarrete</option>
+            <option>Santiago</option>
+          </select>
+        </label>
+      </div>
+      <button onclick="guardarCliente()">Guardar cliente</button>
+      <button class="secondary" onclick="limpiarCliente()">Limpiar</button>
+    </section>
+
+    <section class="card">
+      <h2>Clientes</h2>
+      <input id="buscar" placeholder="Buscar por nombre, ficha o teléfono" oninput="renderClientes()">
+      <div id="clientes" class="list"></div>
+    </section>
+
+    <section class="card recibo-card" id="reciboSection">
+      <h2>Recibo de pago</h2>
+      <div class="receipt" id="receipt">
+        <div class="receipt-head">
+          <div class="brand">TORRES<span>NET</span><small>Internet Fibra Óptica</small></div>
+          <div class="receipt-title">RECIBO<br><span>DE PAGO</span></div>
+        </div>
+        <div class="receipt-body">
+          <div>
+            <p><small>Cliente</small><b id="rNombre">---</b></p>
+            <p><small>Ficha / ID</small><b id="rFicha">---</b></p>
+            <p><small>Teléfono</small><b id="rTelefono">---</b></p>
+            <p><small>Plan</small><b id="rPlan">---</b></p>
+          </div>
+          <div>
+            <p><small>Monto pagado</small><b id="rMonto">---</b></p>
+            <p><small>Forma de pago</small><b id="rForma">---</b></p>
+            <p><small>Fecha</small><b id="rFecha">---</b></p>
+            <p><small>Número de recibo</small><b id="rNumero">---</b></p>
+          </div>
+        </div>
+        <div class="paid">✓ PAGADO</div>
+        <div class="receipt-foot">
+          <span>Santiago: 829-340-4683</span>
+          <span>Navarrete: 849-520-8354</span>
+        </div>
+      </div>
+      <button onclick="window.print()">Guardar PDF / Imprimir</button>
+      <button class="whatsapp" onclick="enviarWhatsApp()">Enviar por WhatsApp</button>
+    </section>
+
+    <section class="card">
+      <h2>Historial de pagos</h2>
+      <div id="pagos" class="list"></div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
